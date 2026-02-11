@@ -1,0 +1,7 @@
+flask
+pandas
+google-generativeai
+reportlab
+python-dotenv
+openpyxl
+boxsdk

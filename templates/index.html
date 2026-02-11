@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCP Excel-Invoice Processor</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+            min-height: 100vh; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+        }
+        
+        .container { 
+            background: white; 
+            border-radius: 20px; 
+            padding: 40px; 
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1); 
+            max-width: 600px; 
+            width: 90%; 
+        }
+        
+        .header { text-align: center; margin-bottom: 40px; }
+        .header h1 { color: #333; font-size: 2.5rem; margin-bottom: 10px; }
+        .header p { color: #666; font-size: 1.1rem; }
+        .mcp-badge { 
+            background: linear-gradient(45deg, #667eea, #764ba2); 
+            color: white; 
+            padding: 5px 15px; 
+            border-radius: 20px; 
+            font-size: 0.9rem; 
+            margin: 10px 5px; 
+            display: inline-block; 
+        }
+        
+        .operation-selector { margin-bottom: 30px; }
+        .operation-selector h3 { color: #333; margin-bottom: 15px; text-align: center; }
+        .operation-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; justify-content: center; }
+        .operation-btn { 
+            flex: 1; 
+            padding: 20px; 
+            border: 3px solid #e1e5e9; 
+            border-radius: 15px; 
+            background: white; 
+            cursor: pointer; 
+            transition: all 0.3s ease; 
+            text-align: center; 
+        }
+        .operation-btn:hover { border-color: #667eea; transform: translateY(-2px); }
+        .operation-btn.active { border-color: #667eea; background: #f8f9ff; }
+        .operation-btn .icon { font-size: 2rem; margin-bottom: 10px; }
+        .operation-btn .title { font-weight: 600; color: #333; margin-bottom: 5px; }
+        .operation-btn .desc { color: #666; font-size: 0.9rem; }
+        
+        .file-upload { margin-bottom: 30px; }
+        .source-selector { margin-bottom: 20px; }
+        .source-selector h4 { color: #333; margin-bottom: 10px; text-align: center; }
+        .source-buttons { display: flex; gap: 10px; justify-content: center; }
+        .source-btn { 
+            padding: 15px 20px; 
+            border: 2px solid #e1e5e9; 
+            border-radius: 10px; 
+            background: white; 
+            cursor: pointer; 
+            transition: all 0.3s ease; 
+            text-align: center; 
+            flex: 1; 
+            max-width: 150px; 
+        }
+        .source-btn:hover { border-color: #667eea; }
+        .source-btn.active { border-color: #667eea; background: #f8f9ff; }
+        .source-btn .icon { font-size: 1.5rem; margin-bottom: 5px; }
+        .source-btn .title { font-weight: 600; color: #333; font-size: 0.9rem; }
+        .box-files { 
+            border: 2px solid #e1e5e9; 
+            border-radius: 10px; 
+            padding: 20px; 
+            max-height: 200px; 
+            overflow-y: auto; 
+        }
+        .file-item { 
+            padding: 10px; 
+            border: 1px solid #eee; 
+            border-radius: 5px; 
+            margin-bottom: 5px; 
+            cursor: pointer; 
+            transition: all 0.3s ease; 
+        }
+        .file-item:hover { background: #f8f9ff; border-color: #667eea; }
+        .file-item.selected { background: #f8f9ff; border-color: #667eea; }
+        .file-item .name { font-weight: 600; color: #333; }
+        .file-item .size { color: #666; font-size: 0.8rem; }
+        .upload-area { 
+            border: 3px dashed #ccc; 
+            border-radius: 15px; 
+            padding: 40px; 
+            text-align: center; 
+            transition: all 0.3s ease; 
+            cursor: pointer; 
+        }
+        .upload-area:hover { border-color: #667eea; background: #f8f9ff; }
+        .upload-area.dragover { border-color: #667eea; background: #f0f8ff; }
+        .upload-area .icon { font-size: 3rem; color: #ccc; margin-bottom: 15px; }
+        .upload-area .text { color: #666; font-size: 1.1rem; margin-bottom: 10px; }
+        .upload-area .subtext { color: #999; font-size: 0.9rem; }
+        
+        .file-input { display: none; }
+        .file-info { 
+            background: #f8f9fa; 
+            padding: 15px; 
+            border-radius: 10px; 
+            margin-top: 15px; 
+            display: none; 
+        }
+        .file-info .filename { font-weight: 600; color: #333; }
+        .file-info .filesize { color: #666; font-size: 0.9rem; }
+        
+        .process-btn { 
+            width: 100%; 
+            padding: 15px; 
+            background: linear-gradient(45deg, #667eea, #764ba2); 
+            color: white; 
+            border: none; 
+            border-radius: 10px; 
+            font-size: 1.1rem; 
+            font-weight: 600; 
+            cursor: pointer; 
+            transition: all 0.3s ease; 
+            margin-bottom: 20px; 
+        }
+        .process-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3); }
+        .process-btn:disabled { background: #ccc; cursor: not-allowed; transform: none; }
+        
+        .status { 
+            padding: 15px; 
+            border-radius: 10px; 
+            margin-bottom: 20px; 
+            display: none; 
+            text-align: center; 
+        }
+        .status.processing { background: #fff3cd; border: 1px solid #ffeaa7; color: #856404; }
+        .status.success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+        .status.error { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+        
+        .result { display: none; text-align: center; }
+        .download-btn { 
+            display: inline-block; 
+            padding: 12px 25px; 
+            background: #28a745; 
+            color: white; 
+            text-decoration: none; 
+            border-radius: 8px; 
+            margin-top: 15px; 
+            transition: all 0.3s ease; 
+        }
+        .download-btn:hover { background: #218838; transform: translateY(-2px); }
+        
+        .spinner { 
+            border: 3px solid #f3f3f3; 
+            border-top: 3px solid #667eea; 
+            border-radius: 50%; 
+            width: 30px; 
+            height: 30px; 
+            animation: spin 1s linear infinite; 
+            margin: 0 auto 10px; 
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        @media (max-width: 768px) {
+            .operation-buttons { flex-direction: column; }
+            .container { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 MCP Processor</h1>
+            <p>Excel ↔ Invoice Processing via MCP + Gemini AI</p>
+            <div>
+                <span class="mcp-badge">MCP Protocol</span>
+                <span class="mcp-badge">Gemini AI</span>
+            </div>
+        </div>
+
+        <div class="operation-selector">
+            <h3>Choose Operation</h3>
+            <div class="operation-buttons">
+                <div class="operation-btn" data-operation="excel_to_invoice">
+                    <div class="icon">📊➡️📄</div>
+                    <div class="title">Excel to Invoice</div>
+                    <div class="desc">Convert Excel/CSV to Invoice PDF</div>
+                </div>
+                <div class="operation-btn" data-operation="invoice_to_excel">
+                    <div class="icon">📄➡️📊</div>
+                    <div class="title">Invoice to Excel</div>
+                    <div class="desc">Extract Invoice data to Excel</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="file-upload">
+            <div class="source-selector">
+                <h4>Choose File Source</h4>
+                <div class="source-buttons">
+                    <div class="source-btn active" data-source="local">
+                        <div class="icon">💻</div>
+                        <div class="title">Local File</div>
+                    </div>
+                    <div class="source-btn" data-source="box">
+                        <div class="icon">📦</div>
+                        <div class="title">Box File</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="upload-area" id="uploadArea">
+                <div class="icon">📁</div>
+                <div class="text">Drop your file here or click to browse</div>
+                <div class="subtext" id="fileTypes">Select an operation first</div>
+            </div>
+            <input type="file" id="fileInput" class="file-input">
+            
+            <div class="box-files" id="boxFiles" style="display: none;">
+                <div class="loading" id="boxLoading">Loading Box files...</div>
+                <div class="file-list" id="boxFileList"></div>
+            </div>
+            
+            <div class="file-info" id="fileInfo">
+                <div class="filename" id="fileName"></div>
+                <div class="filesize" id="fileSize"></div>
+            </div>
+        </div>
+
+        <button class="process-btn" id="processBtn" disabled>
+            🔄 Process via MCP Server
+        </button>
+
+        <div class="status" id="status"></div>
+        <div class="result" id="result"></div>
+    </div>
+
+    <script>
+        let selectedOperation = null;
+        let selectedFile = null;
+
+        // Operation selection
+        document.querySelectorAll('.operation-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.operation-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                selectedOperation = btn.dataset.operation;
+                
+                // Update file types
+                const fileTypes = document.getElementById('fileTypes');
+                if (selectedOperation === 'excel_to_invoice') {
+                    fileTypes.textContent = 'Supported: .xlsx, .xls, .csv';
+                    document.getElementById('fileInput').accept = '.xlsx,.xls,.csv';
+                } else {
+                    fileTypes.textContent = 'Supported: .pdf, .png, .jpg, .jpeg';
+                    document.getElementById('fileInput').accept = '.pdf,.png,.jpg,.jpeg';
+                }
+                
+                loadBoxFiles();
+                
+                updateProcessButton();
+            });
+        });
+
+        // File upload
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+
+        uploadArea.addEventListener('click', () => {
+            if (selectedOperation) {
+                fileInput.click();
+            } else {
+                alert('Please select an operation first');
+            }
+        });
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            if (selectedOperation && e.dataTransfer.files.length > 0) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        function handleFile(file) {
+            selectedFile = file;
+            document.getElementById('fileName').textContent = file.name;
+            document.getElementById('fileSize').textContent = `${(file.size / 1024).toFixed(1)} KB`;
+            fileInfo.style.display = 'block';
+            updateProcessButton();
+        }
+
+        function updateProcessButton() {
+            const processBtn = document.getElementById('processBtn');
+            if (selectedOperation && selectedFile) {
+                processBtn.disabled = false;
+                processBtn.textContent = `🚀 Process ${selectedOperation.replace('_', ' → ').toUpperCase()} via MCP`;
+            } else {
+                processBtn.disabled = true;
+                processBtn.textContent = '🔄 Process via MCP Server';
+            }
+        }
+
+        // Source selection
+        let selectedSource = 'local';
+        let boxFiles = [];
+        
+        document.querySelectorAll('.source-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.source-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                selectedSource = btn.dataset.source;
+                
+                const uploadArea = document.getElementById('uploadArea');
+                const boxFiles = document.getElementById('boxFiles');
+                
+                if (selectedSource === 'local') {
+                    uploadArea.style.display = 'block';
+                    boxFiles.style.display = 'none';
+                } else {
+                    uploadArea.style.display = 'none';
+                    boxFiles.style.display = 'block';
+                    loadBoxFiles();
+                }
+                
+                selectedFile = null;
+                document.getElementById('fileInfo').style.display = 'none';
+                updateProcessButton();
+            });
+        });
+        
+        async function loadBoxFiles() {
+            if (!selectedOperation) return;
+            
+            const loading = document.getElementById('boxLoading');
+            const fileList = document.getElementById('boxFileList');
+            
+            loading.style.display = 'block';
+            fileList.innerHTML = '';
+            
+            try {
+                const response = await fetch('/box-files');
+                const data = await response.json();
+                
+                if (data.success) {
+                    boxFiles = data.files;
+                    const allowedExts = selectedOperation === 'excel_to_invoice' ? 
+                        ['.xlsx', '.xls', '.csv'] : ['.pdf', '.png', '.jpg', '.jpeg'];
+                    
+                    const filteredFiles = boxFiles.filter(file => 
+                        allowedExts.some(ext => file.name.toLowerCase().endsWith(ext))
+                    );
+                    
+                    if (filteredFiles.length === 0) {
+                        fileList.innerHTML = '<div style="text-align: center; color: #666;">No compatible files found in Box</div>';
+                    } else {
+                        filteredFiles.forEach(file => {
+                            const fileItem = document.createElement('div');
+                            fileItem.className = 'file-item';
+                            fileItem.innerHTML = `
+                                <div class="name">${file.name}</div>
+                                <div class="size">${(file.size / 1024).toFixed(1)} KB</div>
+                            `;
+                            fileItem.addEventListener('click', () => {
+                                document.querySelectorAll('.file-item').forEach(f => f.classList.remove('selected'));
+                                fileItem.classList.add('selected');
+                                selectedFile = file;
+                                document.getElementById('fileName').textContent = file.name;
+                                document.getElementById('fileSize').textContent = `${(file.size / 1024).toFixed(1)} KB`;
+                                document.getElementById('fileInfo').style.display = 'block';
+                                updateProcessButton();
+                            });
+                            fileList.appendChild(fileItem);
+                        });
+                    }
+                } else {
+                    fileList.innerHTML = '<div style="text-align: center; color: #f00;">Error loading Box files</div>';
+                }
+            } catch (error) {
+                fileList.innerHTML = '<div style="text-align: center; color: #f00;">Error loading Box files</div>';
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+        
+        // Process file
+        document.getElementById('processBtn').addEventListener('click', async () => {
+            if (!selectedOperation || !selectedFile) return;
+
+            const processBtn = document.getElementById('processBtn');
+            const status = document.getElementById('status');
+            const result = document.getElementById('result');
+
+            // Show processing status
+            processBtn.disabled = true;
+            processBtn.innerHTML = '<div class="spinner"></div> Processing via MCP...';
+            
+            status.className = 'status processing';
+            if (selectedSource === 'box') {
+                status.textContent = 'Processing Box file through MCP server with Gemini AI...';
+            } else {
+                status.textContent = 'Processing file through MCP server with Gemini AI...';
+            }
+            status.style.display = 'block';
+            result.style.display = 'none';
+
+            try {
+                const formData = new FormData();
+                formData.append('operation', selectedOperation);
+                formData.append('source', selectedSource);
+                
+                if (selectedSource === 'local') {
+                    formData.append('file', selectedFile);
+                } else {
+                    formData.append('box_file_id', selectedFile.id);
+                }
+
+                const response = await fetch('/process', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    status.className = 'status success';
+                    status.textContent = '✅ Processing completed successfully via MCP + Gemini!';
+                    
+                    result.innerHTML = `
+                        <h3>🎉 Success!</h3>
+                        <p>${data.message}</p>
+                        <a href="${data.download_url}" class="download-btn" download>
+                            📥 Download Result
+                        </a>
+                        <div style="margin-top: 15px; font-size: 0.9rem; color: #666;">
+                            <strong>MCP Result:</strong> ${JSON.stringify(data.mcp_result, null, 2)}
+                        </div>
+                    `;
+                    result.style.display = 'block';
+                } else {
+                    throw new Error(data.error);
+                }
+
+            } catch (error) {
+                status.className = 'status error';
+                status.textContent = `❌ Error: ${error.message}`;
+            } finally {
+                processBtn.disabled = false;
+                updateProcessButton();
+            }
+        });
+    </script>
+</body>
+</html>
